@@ -27,14 +27,36 @@ function data(name: string): unknown {
   return JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), "utf8"));
 }
 
-/** Names that a person looked at and agreed to publish. */
-export function readReviewed(json: unknown): Set<string> {
-  return new Set(list(object(json, "reviewed.json").names, "names").map(String));
+/** Names that a person looked at and agreed to publish, in file order. */
+export function readReviewed(json: unknown): string[] {
+  return list(object(json, "reviewed.json").names, "names").map(String);
 }
 
-export function pages(findings: Finding[], reviewed = readReviewed(data("reviewed.json"))): Page[] {
+/**
+ * A reviewed name that matches nothing stays hidden, so say so while building.
+ * Warn only: a package can also disappear from npm, and that must not stop
+ * the build.
+ */
+function warnAboutReviewed(reviewed: string[], findings: Finding[]): void {
+  const similar = new Set(findings.filter((f) => f.verdict === "looks similar").map((f) => f.name));
+  const seen = new Set<string>();
+  for (const name of reviewed) {
+    if (seen.has(name)) {
+      console.warn(`Warning: reviewed.json lists "${name}" more than once.`);
+    } else {
+      seen.add(name);
+      if (!similar.has(name)) {
+        console.warn(`Warning: reviewed.json lists "${name}", but it is not in the results as "looks similar".`);
+      }
+    }
+  }
+}
+
+export function pages(findings: Finding[], reviewed: Iterable<string> = readReviewed(data("reviewed.json"))): Page[] {
+  const names = [...reviewed];
+  warnAboutReviewed(names, findings);
   return [
-    { path: "index.html", title: "Packages that imitate Stellar packages", body: index(findings, reviewed) },
+    { path: "index.html", title: "Packages that imitate Stellar packages", body: index(findings, new Set(names)) },
     { path: "official.html", title: "Official packages", body: official() },
     { path: "method.html", title: "What the results mean", body: method() },
   ];
@@ -82,16 +104,11 @@ function official(): Html {
 <p role="status"></p>
 </div>
 <ul class="cards">
-${packages.map((p) => {
-  const name = text(p, "name");
-  const command = `npm install ${name}`;
-  return html`<li data-words="${name}">
-<h2><code>${name}</code></h2>
-<p><code>${command}</code> <button type="button" data-copy="${command}" hidden>Copy</button> <span role="status"></span></p>
+${packages.map((p) => html`<li data-words="${text(p, "name")}">
+<h2><code>${text(p, "name")}</code></h2>
 <p>${link(text(p, "source"), "Source")}</p>
 </li>
-`;
-})}</ul>`;
+`)}</ul>`;
 }
 
 function method(): Html {

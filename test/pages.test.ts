@@ -21,6 +21,22 @@ test("a reviewed name is shown, and not as an accusation", () => {
   assert.doesNotMatch(index!.body.text, /waiting for a person/);
 });
 
+test("a reviewed name that is not in the results warns but does not stop the build", (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const built = pages(read([suspect]), readReviewed({ names: ["suspect-skd"] }));
+  assert.equal(built.length, 3);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(String(warn.mock.calls[0]!.arguments[0]), /"suspect-skd"/);
+});
+
+test("two equal reviewed entries warn", (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const built = pages(read([suspect]), readReviewed({ names: ["suspect-sdk", "suspect-sdk"] }));
+  assert.equal(built.length, 3);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(String(warn.mock.calls[0]!.arguments[0]), /"suspect-sdk" more than once/);
+});
+
 test("nothing helps to install a package that was found", () => {
   const index = render(JSON.stringify([malware]), context).get("index.html")!;
   assert.doesNotMatch(index, /npmjs\.com|npm install|npm i /);
