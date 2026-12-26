@@ -82,11 +82,16 @@ function official(): Html {
 <p role="status"></p>
 </div>
 <ul class="cards">
-${packages.map((p) => html`<li data-words="${text(p, "name")}">
-<h2><code>${text(p, "name")}</code></h2>
+${packages.map((p) => {
+  const name = text(p, "name");
+  const command = `npm install ${name}`;
+  return html`<li data-words="${name}">
+<h2><code>${name}</code></h2>
+<p><code>${command}</code> <button type="button" data-copy="${command}" hidden>Copy</button> <span role="status"></span></p>
 <p>${link(text(p, "source"), "Source")}</p>
 </li>
-`)}</ul>`;
+`;
+})}</ul>`;
 }
 
 function method(): Html {

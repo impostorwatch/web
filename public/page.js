@@ -12,6 +12,24 @@
     checked.after(old);
   }
 
+  // 3. Copy an official package's install command. The button stays hidden without JS.
+  document.querySelectorAll("[data-copy]").forEach(function (button) {
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") return;
+    var status = button.nextElementSibling;
+    button.hidden = false;
+    button.addEventListener("click", function () {
+      var cmd = button.dataset.copy;
+      navigator.clipboard.writeText(cmd).then(
+        function () {
+          if (status) status.textContent = "Copied " + cmd;
+        },
+        function () {
+          if (status) status.textContent = "Could not copy. Select the command above.";
+        }
+      );
+    });
+  });
+
   // 2. Search in a list. The box is hidden until the script runs.
   var box = document.querySelector("[data-search]");
   if (!box) return;
